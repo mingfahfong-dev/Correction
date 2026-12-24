@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<!--
+MOISTURE CORRECTION CALCULATOR
+Purpose: work out the moisture correction (factor) by hand while the CCLAS registration fault stops it coming through, then add it to the raw moisture so the job can be reported. For analysts at PMLB (FI Laboratory).
+Context: same method as Ming's Moisture Preview v8.
+  Factor = sum(station factor x weight) / sum(weight). Weight = SAG tonnage (CCLAS method) or bag weight.
+  Moisture to report = plain average of the raw results + factor (same as averaging the corrected results).
+  Station factors are copied from Moisture Preview v8 (source: BHP Port Sample Station tool).
+  Check case: 35211 YNDF, tonnage weighted = 0.96751251, matches CCLAS.
+Changelog:
+  v4 - 2026-12-25 - review fixes: no report note until every raw result is in, results outside 0 to 100 % blocked, rounding explained. SS-780 confirmed by Ming.
+  v3 - 2026-12-24 - averages the raw results first and shows average + correction = moisture to report; a blank or invalid result blocks it.
+  v2 - 2026-12-24 - review fixes: pasting a column with a blank first cell keeps its rows, no share or report note while data is incomplete or invalid, stricter total check, full-precision station factors, safer copy on iPad.
+  v1 - 2026-12-24 - first issue.
+-->
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="tool-version" content="v4">
+<title>Moisture Correction Calculator</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23F7931E%22%2F%3E%3Cpath%20d%3D%22M26%2010c7%2010%2013%2016%2013%2024a13%2013%200%200%201-26%200c0-8%206-14%2013-24z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M48%2036v16M40%2044h16%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+<style>
+:root{--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--mut:#62626a;--line:#d9d9df;--field:#f1f1f4;--acc:#b85a00;--btn:#b85a00;--tint:#fff0df;--bad:#b3261e;--badbg:#fdeceb;--good:#1f7a43;color-scheme:light}
+:root[data-theme="dark"]{--bg:#0c0c0e;--card:#1b1b1f;--ink:#f5f5f7;--mut:#a5a5ae;--line:#35353c;--field:#26262c;--acc:#ff9f3f;--btn:#b85a00;--tint:#3a2712;--bad:#ff8a80;--badbg:#3b1c1a;--good:#63d391;color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+.wrap{max-width:2400px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) clamp(14px,2vw,48px) 32px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin-bottom:20px}
+header img{width:48px;height:48px}
+h1{font-size:26px;line-height:1.15;margin:0;letter-spacing:-.02em}
+.ver{font-size:14px;color:var(--acc);font-weight:600;margin-left:6px;letter-spacing:0}
+header p{margin:3px 0 0;color:var(--mut)}
+.acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.pri{background:var(--btn);border-color:var(--btn);color:#fff;font-weight:600}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.grid{display:grid;gap:20px;align-items:start}
+@media(min-width:1100px){.grid{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.c1{grid-row:1/span 2}}
+@media(min-width:2000px){.grid{grid-template-columns:minmax(0,1.45fr) minmax(0,.9fr) minmax(0,1.1fr)}.c1{grid-row:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+.sub{color:var(--mut);font-size:15px;margin:0 0 16px}
+label{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input,textarea,select{width:100%;min-width:0;font:inherit;font-size:16px;color:var(--ink);background:var(--field);border:1px solid transparent;border-radius:10px;padding:10px 12px;min-height:44px}
+input:focus{border-color:var(--acc)}
+.n{text-align:right}
+.job{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px;margin-bottom:20px}
+.seg{display:flex;background:var(--field);border-radius:12px;padding:3px}
+.seg button{flex:1;border:0;background:none;min-height:38px;padding:4px 10px;border-radius:9px}
+.seg button[aria-pressed=true]{background:var(--btn);color:#fff;font-weight:600}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th{font-size:14px;color:var(--mut);font-weight:600;text-align:right;padding:6px;vertical-align:bottom}
+td{padding:5px;text-align:right}
+th:first-child,td:first-child{text-align:left}
+tfoot td{border-top:1px solid var(--line);font-weight:600;padding-top:12px}
+input.over{border-color:var(--acc);background:var(--tint)}
+input.err{border-color:var(--bad);background:var(--badbg)}
+.x{border:0;background:none;color:var(--mut);font-size:22px;padding:0;min-width:36px;width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.big{font-size:clamp(48px,4.4vw,84px);font-weight:700;letter-spacing:-.04em;line-height:1.05;margin:16px 0 2px}
+.big.off{color:var(--mut);font-size:32px;letter-spacing:-.01em;line-height:1.3}
+.full{color:var(--mut);margin:0 0 16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.opt{border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.opt.on{border-color:var(--acc);background:var(--tint)}
+.opt b{display:block;font-size:22px}.opt span{font-size:14px;color:var(--mut)}
+.msgs{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.msgs li{border-radius:12px;padding:10px 14px;font-size:15px;background:var(--field)}
+.msgs .bad{background:var(--badbg);color:var(--bad)}.msgs .good{color:var(--good)}
+.step{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding-top:12px}.step b{font-size:22px;white-space:nowrap}.row+.step{border-top:1px solid var(--line);margin-top:14px}
+.final{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border-top:1px solid var(--line);margin-top:12px;padding-top:14px}
+.final b{font-size:36px;white-space:nowrap;letter-spacing:-.02em;color:var(--acc)}
+details{margin-top:20px}summary{cursor:pointer;font-weight:600;min-height:32px}
+textarea{min-height:230px;font:14px/1.5 Consolas,Menlo,monospace;white-space:pre;overflow:auto}
+.ab{columns:2 480px;column-gap:40px}.ab h3{font-size:16px;margin:12px 0 4px}.ab p{margin:0 0 10px;color:var(--mut)}
+footer{color:var(--mut);font-size:14px;margin-top:22px}
+@media(max-width:560px){.final b{font-size:28px}#sT select{appearance:none;-webkit-appearance:none;padding:8px 5px}.card{padding:16px}td{padding:4px 2px}th{padding:4px 2px;font-size:12.5px}td input{padding:8px 5px}.acts{margin-left:0}#sT col.pc{width:0}#sT .pc{display:none}}
+#pr{display:none}
+@media print{body{background:#fff;color:#000}.wrap{display:none}#pr{display:block;font:13px/1.5 Consolas,Menlo,monospace;white-space:pre-wrap;padding:10mm}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+ <img alt="" src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23F7931E%22%2F%3E%3Cpath%20d%3D%22M26%2010c7%2010%2013%2016%2013%2024a13%2013%200%200%201-26%200c0-8%206-14%2013-24z%22%20fill%3D%22%23fff%22%2F%3E%3Cpath%20d%3D%22M48%2036v16M40%2044h16%22%20stroke%3D%22%23fff%22%20stroke-width%3D%225%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+ <div><h1>Moisture Correction Calculator<span class="ver">v4</span></h1><p>Work out the correction by hand when registration doesn't bring it through.</p></div>
+ <div class="acts"><button id="ex">Load example</button><button id="clr">Clear</button><button id="th">Light mode</button></div>
+</header>
+<main class="grid">
+ <section class="card c1">
+  <h2>1. Cargo and samples</h2><p class="sub">One row per SAG sample. Press Enter to move down a column.</p>
+  <div class="job">
+   <div><label for="job">Job or cargo name</label><input id="job" autocomplete="off" placeholder="e.g. 35211 YNDF"></div>
+   <div><label for="cargo">Total cargo weight (t), optional check</label><input id="cargo" class="n" inputmode="decimal" autocomplete="off"></div>
+   <div><label id="pl">Product</label><div class="seg" id="prod" role="group" aria-labelledby="pl"><button data-p="MACF">MACF</button><button data-p="YNDF">YNDF</button><button data-p="">Other</button></div></div>
+  </div>
+  <table id="sT"><colgroup><col style="width:26%"><col><col><col><col class="pc" style="width:13%"><col style="width:40px"></colgroup>
+   <thead><tr><th>Station</th><th>Factor</th><th>Cargo weight (t)</th><th>Bag weight (kg)</th><th class="pc">Share</th><th></th></tr></thead><tbody></tbody><tfoot></tfoot></table>
+  <div class="row"><button id="add">Add sample</button></div>
+  <details><summary>Station factors</summary><p class="sub" style="margin-top:8px">Copied from your Moisture Preview v8. Edits here apply straight away.</p><table id="rT"><thead><tr><th>Station</th><th>MACF</th><th>YNDF</th></tr></thead><tbody></tbody></table><div class="row"><button id="rr">Restore factors</button></div></details>
+ </section>
+ <section class="card">
+  <h2>2. Correction to apply</h2><p class="sub">Add this to the average raw moisture.</p>
+  <div class="seg" id="basis" role="group" aria-label="Weight used"><button data-b="t">By cargo weight</button><button data-b="b">By bag weight</button></div>
+  <div class="big" id="big" aria-live="polite"></div><p class="full" id="full"></p>
+  <button class="pri" id="cpF">Copy correction</button>
+  <div class="two"><div class="opt" id="oT"><span>By cargo weight</span><b></b></div><div class="opt" id="oB"><span>By bag weight</span><b></b></div></div>
+  <label for="cc">Factor CCLAS shows now, if any</label><input id="cc" class="n" inputmode="decimal" autocomplete="off">
+  <ul class="msgs" id="msgs"></ul>
+ </section>
+ <section class="card">
+  <h2>3. Corrected moisture</h2><p class="sub">Type the four raw results (%). Their average plus the correction is the moisture to report.</p>
+  <table id="mT"><colgroup><col style="width:22%"><col><col><col style="width:40px"></colgroup><thead><tr><th>Sub-sample</th><th>Raw (%)</th><th>Corrected (%)</th><th></th></tr></thead><tbody></tbody></table>
+  <div class="row"><button id="addM">Add sub-sample</button></div>
+  <div class="step"><span>Average raw moisture</span><b id="avg"></b></div>
+  <div class="step"><span>Correction</span><b id="cor"></b></div>
+  <div class="final"><span>Moisture to report</span><b id="comp"></b></div>
+  <p class="full" id="compN" style="margin:4px 0 16px"></p>
+  <label for="rep">Report note</label><textarea id="rep" readonly></textarea>
+  <div class="row"><button class="pri" id="cpR">Copy note</button><button id="prt">Print</button></div>
+ </section>
+</main>
+<details class="card"><summary>About this tool</summary><div class="ab">
+ <h3>Purpose</h3><p>For PMLB analysts. It replaces the moisture factor that job registration should supply, so the job can be reported with a recorded workaround.</p>
+ <h3>Formula</h3><p>Correction = sum of (station factor × weight) ÷ sum of weight. Moisture to report = average of the raw results + correction.</p>
+ <h3>Cargo weight or bag weight</h3><p>In the 35211 YNDF example, CCLAS weighted by cargo tonnage, so that is the default. Choose the one that suits the job. The two can give different corrections, and the report note states which was used.</p>
+ <h3>Needs verification</h3><p>Station factors can change, so check they are current. SS-780 was confirmed on 25 Dec 2026.</p>
+ <h3>Changelog</h3><p>v4, 25 Dec 2026: no report note until every raw result is in, results outside 0 to 100 % blocked.<br>v3, 24 Dec 2026: averages the four raw results, then adds the correction.<br>v2, 24 Dec 2026: fixes from review (column paste with blanks, share and report note blocked while data is incomplete, stricter total check, safer copy on iPad).<br>v1, 24 Dec 2026: first issue.</p></div></details>
+<footer>Moisture Correction Calculator v4. Works offline. Entries stay in this browser.</footer>
+</div>
+<pre id="pr"></pre>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i)}, ok=Number.isFinite;
+// Same values as REF_DEFAULT in Moisture Preview v8
+var REF0={'21':[.92,.64],'501':[1.14,1.14],'510':[1.14,1.14],'563':[.92,.64],'611':[1.14,1.14],'705':[.92,.64],'730':[.92,.64],'780':[.92,.64],'809':[.92,.79],'891':[.92,.64],'897':[.92,.64]};
+var KEY='moisture_correction_calculator', copy=function(o){return JSON.parse(JSON.stringify(o))};
+function blank(){return {job:'',cargo:'',cc:'',prod:'',basis:'t',s:[row(),row(),row()],m:['A','B','C','D'].map(function(x){return {id:x,r:''}}),ref:copy(REF0)}}
+function row(st,t,b){return {st:st||'',f:null,t:t||'',b:b||''}}
+var S=blank(); try{var sv=JSON.parse(localStorage.getItem(KEY)); if(sv&&sv.s&&sv.m&&sv.ref) S=sv}catch(e){}
+function num(v){v=String(v==null?'':v).replace(/[\u2212\u2013]/g,'-').replace(/[,\s%]/g,''); return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(v)?Number(v):NaN}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function refF(r){var i=['MACF','YNDF'].indexOf(S.prod); return i>=0&&S.ref[r.st]?num(S.ref[r.st][i]):NaN}
+function fOf(r){return r.f!=null&&r.f!==''?num(r.f):refF(r)}
+function used(){return S.s.filter(function(r){return r.st||r.t||r.b||(r.f!=null&&r.f!=='')})}
+// Weighted factor. Any gap makes it unavailable rather than silently leaving a sample out.
+function factor(k){var u=used(),W=0,A=0,miss=0; u.forEach(function(r){var f=fOf(r),w=num(r[k]); if(!ok(f)||!ok(w)||w<=0){miss++;return} W+=w;A+=f*w}); return {v:u.length&&!miss?A/W:NaN,W:W,miss:miss,n:u.length}}
+function fmt(v,d){return ok(v)?v.toFixed(d):''}
+function th(v){return ok(v)?v.toLocaleString('en-AU',{maximumFractionDigits:3}):''}
+function sgn(v){return (v<0?'−':'+')+Math.abs(v).toFixed(4)}
+function name(k){return k==='t'?'cargo weight':'bag weight'}
+function build(){
+ var opts=Object.keys(REF0).map(Number).sort(function(a,b){return a-b});
+ $('sT').tBodies[0].innerHTML=S.s.map(function(r,i){var L=' for sample '+(i+1);
+  return '<tr data-i="'+i+'"><td><select data-k="st" aria-label="Station'+L+'"><option value="">Choose</option>'+opts.map(function(o){return '<option value="'+o+'"'+(String(o)===r.st?' selected':'')+'>SS-'+o+'</option>'}).join('')+'<option value="other"'+(r.st==='other'?' selected':'')+'>Other</option></select></td>'+
+  '<td><input class="n" data-k="f" inputmode="decimal" autocomplete="off" aria-label="Factor'+L+'"></td><td><input class="n" data-k="t" inputmode="decimal" autocomplete="off" value="'+esc(r.t)+'" aria-label="Cargo weight'+L+'"></td><td><input class="n" data-k="b" inputmode="decimal" autocomplete="off" value="'+esc(r.b)+'" aria-label="Bag weight'+L+'"></td><td class="pc"></td><td><button class="x" aria-label="Remove sample '+(i+1)+'">×</button></td></tr>'}).join('');
+ $('mT').tBodies[0].innerHTML=S.m.map(function(r,i){return '<tr data-i="'+i+'"><td><input data-k="id" value="'+esc(r.id)+'" aria-label="Sub-sample name '+(i+1)+'"></td><td><input class="n" data-k="r" inputmode="decimal" autocomplete="off" value="'+esc(r.r)+'" aria-label="Raw moisture '+esc(r.id)+'"></td><td class="o"></td><td><button class="x" aria-label="Remove sub-sample '+esc(r.id)+'">×</button></td></tr>'}).join('');
+ $('rT').tBodies[0].innerHTML=opts.map(function(o){return '<tr><td>SS-'+o+'</td>'+[0,1].map(function(j){return '<td><input class="n" data-s="'+o+'" data-j="'+j+'" inputmode="decimal" value="'+esc(S.ref[o][j])+'" aria-label="SS-'+o+' '+['MACF','YNDF'][j]+'"></td>'}).join('')+'</tr>'}).join('');
+ ['job','cargo','cc'].forEach(function(k){$(k).value=S[k]}); calc();
+}
+function calc(){
+ try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+ var T=factor('t'),B=factor('b'),X=S.basis==='t'?T:B,F=X.v,k=S.basis,ms=[],add=function(c,t){ms.push('<li class="'+c+'">'+esc(t)+'</li>')};
+ document.querySelectorAll('#prod button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.p===S.prod)});
+ document.querySelectorAll('#basis button').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.b===k)});
+ Array.prototype.forEach.call($('sT').tBodies[0].rows,function(tr){var r=S.s[+tr.dataset.i],fi=tr.querySelector('[data-k=f]'),rf=refF(r),live=used().indexOf(r)>=0;
+  if(document.activeElement!==fi) fi.value=r.f!=null&&r.f!==''?r.f:(ok(rf)?(+rf.toFixed(2)===rf?rf.toFixed(2):String(rf)):'');
+  fi.classList.toggle('over',r.f!=null&&r.f!==''&&ok(rf)&&num(r.f)!==rf);
+  fi.classList.toggle('err',live&&fi.value!==''&&!ok(num(fi.value)));
+  ['t','b'].forEach(function(q){var v=num(r[q]);tr.querySelector('[data-k='+q+']').classList.toggle('err',r[q]!==''&&!(v>0))});
+  var w=num(r[k]); tr.querySelector('.pc').textContent=ok(F)&&w>0?(w/X.W*100).toFixed(1)+'%':'';
+ });
+ var sum=function(q){return S.s.reduce(function(a,r){var v=num(r[q]);return a+(v>0?v:0)},0)},sT=sum('t'),sB=sum('b');
+ $('sT').tFoot.innerHTML='<tr><td>Total</td><td></td><td>'+(sT?th(sT):'')+'</td><td>'+(sB?th(sB):'')+'</td><td class="pc"></td><td></td></tr>';
+ $('big').className='big'+(ok(F)?'':' off'); $('big').textContent=ok(F)?(F<0?'−':'+')+Math.abs(F).toFixed(4):(X.n?'Needs more data':'Enter the samples');
+ $('full').textContent=ok(F)?'Full value '+F.toFixed(8)+', weighted by '+name(k):(X.n?X.miss+' of '+X.n+' samples missing a factor or '+name(k):'Factor and weight for each SAG sample');
+ $('cpF').disabled=!ok(F);
+ [['oT',T,'t'],['oB',B,'b']].forEach(function(a){$(a[0]).classList.toggle('on',a[2]===k);$(a[0]).querySelector('b').textContent=ok(a[1].v)?a[1].v.toFixed(4):'Incomplete'});
+ if(X.n&&!S.prod&&used().some(function(r){return !ok(fOf(r))})) add('bad','Choose a product to fill the station factors, or type each factor.');
+ if(!ok(F)&&ok((k==='t'?B:T).v)) add('','The '+name(k==='t'?'b':'t')+' column is complete. Switch to it only if that weighting is acceptable for this job.');
+ if(ok(T.v)&&ok(B.v)) add(Math.abs(T.v-B.v)<5e-5?'good':'','Bag weight gives '+sgn(B.v-T.v)+' compared with cargo weight.');
+ var cg=num(S.cargo),cbad=S.cargo!==''&&!(cg>0); $('cargo').classList.toggle('err',cbad);
+ var mis=cg>0&&sT&&Math.abs(cg-sT)>=.5;
+ if(mis) add('bad','Sample cargo weights add to '+th(sT)+' t, but the total is '+th(cg)+' t. Difference '+th(sT-cg)+' t.');
+ else if(cg>0&&T.n&&!used().every(function(r){return num(r.t)>0})) add('','Total cargo weight not checked: a sample has no valid cargo weight.');
+ else if(cg>0&&sT) add('good','Sample cargo weights match the total cargo weight.');
+ var ov=used().filter(function(r){var rf=refF(r);return ok(rf)&&ok(fOf(r))&&fOf(r)!==rf}).length; if(ov) add('',ov+' factor'+(ov>1?'s differ':' differs')+' from the station table.');
+ var c=num(S.cc); $('cc').classList.toggle('err',S.cc!==''&&!ok(c));
+ if(ok(c)&&ok(F)){var mt=ok(T.v)&&Math.abs(c-T.v)<5e-5,mb=ok(B.v)&&Math.abs(c-B.v)<5e-5;
+  if(Math.abs(c-F)<5e-5) add('good','CCLAS already has this correction. No workaround needed.');
+  else add('bad','CCLAS has '+c.toFixed(4)+(mt?' (the cargo weight figure)':mb?' (the bag weight figure)':'')+'. Results already corrected with it need a further '+sgn(F-c)+'.')}
+ $('msgs').innerHTML=ms.join('');
+ var vals=[],raws=[],part=0,gap=0,L=[]; Array.prototype.forEach.call($('mT').tBodies[0].rows,function(tr){var r=S.m[+tr.dataset.i],v=num(r.r),good=ok(v)&&v>=0&&v<100;
+  tr.querySelector('[data-k=r]').classList.toggle('err',!!String(r.r).trim()&&!good); if(!String(r.r).trim())gap++;else if(!good) part++; if(good) raws.push(v);
+  var o=good&&ok(F)?v+F:NaN; tr.querySelector('.o').textContent=fmt(o,4); if(ok(o)){vals.push(o);L.push('  '+r.id+': raw '+v.toFixed(4)+' -> corrected '+o.toFixed(4))}});
+ // The average needs every listed sub-sample, so a blank one can't quietly drop out.
+ var AV=raws.length&&!part&&!gap?raws.reduce(function(a,b){return a+b},0)/raws.length:NaN, C0=ok(AV)&&ok(F)?AV+F:NaN, C=C0>=0&&C0<100?C0:NaN, nr=raws.length;
+ $('avg').textContent=ok(AV)?AV.toFixed(4)+' %':'–'; $('cor').textContent=ok(F)?sgn(F):'–'; $('comp').textContent=ok(C)?C.toFixed(4)+' %':'–';
+ $('compN').textContent=part?'Check the raw moisture marked in red.':!nr?'Enter the raw results.':gap?nr+' of '+(nr+gap)+' results entered. Fill in the rest, or remove the empty rows.':!ok(F)?'Average ready. Complete the samples to get the correction.':!ok(C)?'The result is outside 0 to 100 %. Check the factors.':'Average of '+nr+' raw result'+(nr>1?'s':'')+' plus the correction, from unrounded values';
+ var rep='';
+ if(ok(C)) rep=['MOISTURE CORRECTION WORKAROUND','Job: '+(S.job||'(not entered)'),'Product: '+(S.prod||'Other'),'Reason: moisture correction not supplied correctly by CCLAS job registration','','Correction applied: '+F.toFixed(4)+' (full value '+F.toFixed(8)+')','Method: station factors weighted by '+name(k),'']
+  .concat(used().map(function(r){return '  '+(r.st&&r.st!=='other'?'SS-'+r.st:'Other station')+': factor '+fOf(r)+', '+th(num(r[k]))+(k==='t'?' t':' kg')+', '+(num(r[k])/X.W*100).toFixed(2)+'%'}),['  Total: '+th(X.W)+(k==='t'?' t':' kg')],mis?['  WARNING: total cargo weight entered as '+th(cg)+' t']:[],['']
+  ,L.length?['Moisture (%) = raw + correction'].concat(L):[],ok(C)?['','Average raw moisture ('+nr+' result'+(nr>1?'s':'')+'): '+AV.toFixed(4)+' %','Correction: '+sgn(F).replace('−','-'),'Moisture to report: '+C.toFixed(4)+' % (from unrounded values)']:[]).join('\n');
+ $('rep').value=rep; $('pr').textContent=rep; $('cpR').disabled=$('prt').disabled=!rep;
+}
+function say(b,t){var o=b.dataset.o||(b.dataset.o=b.textContent); b.textContent=t; clearTimeout(b._t); b._t=setTimeout(function(){b.textContent=o},1500)}
+function cp(t,b){function old(){var a=document.createElement('textarea');a.value=t;a.readOnly=true;a.style.cssText='position:fixed;top:0;left:0;min-height:0;height:1px;font-size:16px;opacity:0';document.body.appendChild(a);a.focus();a.select();a.setSelectionRange(0,t.length);var r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();say(b,r?'Copied':'Copy failed')}
+ if(navigator.clipboard&&window.isSecureContext&&location.protocol!=='file:') navigator.clipboard.writeText(t).then(function(){say(b,'Copied')},old); else old()}
+$('sT').addEventListener('input',function(e){var k=e.target.dataset.k;if(!k)return;var r=S.s[+e.target.closest('tr').dataset.i];r[k]=e.target.value;if(k==='st')r.f=null;calc()});
+$('sT').addEventListener('focusout',function(e){if(e.target.dataset.k==='f')setTimeout(calc,0)});
+$('sT').addEventListener('click',function(e){if(e.target.className==='x'){S.s.splice(+e.target.closest('tr').dataset.i,1);if(!S.s.length)S.s.push(row());build()}});
+$('mT').addEventListener('input',function(e){var k=e.target.dataset.k;if(!k)return;S.m[+e.target.closest('tr').dataset.i][k]=e.target.value;calc()});
+$('mT').addEventListener('click',function(e){if(e.target.className==='x'){S.m.splice(+e.target.closest('tr').dataset.i,1);if(!S.m.length)S.m.push({id:'A',r:''});build()}});
+$('rT').addEventListener('input',function(e){if(e.target.dataset.s){S.ref[e.target.dataset.s][+e.target.dataset.j]=e.target.value;calc()}});
+document.addEventListener('keydown',function(e){var t=e.target;if(e.key!=='Enter'||t.tagName!=='INPUT'||!t.closest('tbody'))return;e.preventDefault();var n=t.closest('tr').nextElementSibling;if(n){var i=n.cells[t.closest('td').cellIndex].querySelector('input');if(i){i.focus();i.select()}}});
+// Pasting a column of values fills down
+document.addEventListener('paste',function(e){var t=e.target,k=t.dataset&&t.dataset.k;if(!k||!t.closest('#sT,#mT'))return;var v=e.clipboardData.getData('text').replace(/\r?\n$/,'').split(/\r?\n/);if(v.length<2)return;e.preventDefault();var sm=!!t.closest('#sT'),A=sm?S.s:S.m,i=+t.closest('tr').dataset.i;v.forEach(function(x,j){if(!A[i+j])A.push(sm?row():{id:String.fromCharCode(65+i+j),r:''});A[i+j][k]=x.split('\t')[0].trim()});build()});
+['job','cargo','cc'].forEach(function(k){$(k).addEventListener('input',function(){S[k]=this.value;calc()})});
+$('prod').onclick=function(e){if(e.target.dataset.p!=null){S.prod=e.target.dataset.p;calc()}};
+$('basis').onclick=function(e){if(e.target.dataset.b){S.basis=e.target.dataset.b;calc()}};
+$('add').onclick=function(){S.s.push(row());build()};
+$('addM').onclick=function(){S.m.push({id:String.fromCharCode(65+S.m.length%26),r:''});build()};
+$('rr').onclick=function(){S.ref=copy(REF0);build()};
+function hasData(){return S.job||used().length||S.m.some(function(r){return r.r})}
+$('clr').onclick=function(){if(hasData()&&!confirm('Clear all entries?'))return;var r=S.ref;S=blank();S.ref=r;build()};
+$('ex').onclick=function(){if(hasData()&&!confirm('Replace the current entries with the example?'))return;var r=S.ref;S=blank();S.ref=r;S.job='35211 YNDF (example)';S.prod='YNDF';S.cargo='47960';S.cc='0.96751251';S.s=[row('510','11977'),row('563','16545'),row('510','14437'),row('510','5001')];['9.5729','9.6047','9.5781','9.4844'].forEach(function(v,i){S.m[i].r=v});build()};
+function theme(t){document.documentElement.dataset.theme=t;$('th').textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem(KEY+'_theme',t)}catch(e){}}
+var t0='dark';try{t0=localStorage.getItem(KEY+'_theme')||'dark'}catch(e){} theme(t0);
+$('th').onclick=function(){theme(document.documentElement.dataset.theme==='dark'?'light':'dark')};
+$('cpF').onclick=function(){cp(factor(S.basis).v.toFixed(8),this)};$('cpR').onclick=function(){cp($('rep').value,this)};$('prt').onclick=function(){window.print()};
+build();
+})();
+</script>
+</body>
+</html>
